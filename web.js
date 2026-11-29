@@ -9,6 +9,9 @@ import { AtesYazisi } from './src/ates.js';
 
 const params = new URLSearchParams(location.search);
 const ayar = { ...AYARLAR };
+// Sayfa kendi ayarini verebilir: <html data-ates=""> ates yazisini kapatir (orn. /nil/)
+const sayfa = document.documentElement.dataset;
+if (sayfa.ates !== undefined) ayar.atesYazisi = sayfa.ates;
 if (params.has('kime')) ayar.kime = params.get('kime');
 if (params.has('mesaj')) ayar.mesajlar = [params.get('mesaj')];
 if (params.has('tohum')) ayar.tohum = Number(params.get('tohum')) || ayar.tohum;
