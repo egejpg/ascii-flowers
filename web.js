@@ -5,6 +5,7 @@ import { AYARLAR } from './ayarlar.js';
 import { sahneKur } from './src/sahne.js';
 import { Cizici, yerlesim, kamera } from './src/cizici.js';
 import { Suslemeler, Mesajlar } from './src/suslemeler.js';
+import { AtesYazisi } from './src/ates.js';
 
 const params = new URLSearchParams(location.search);
 const ayar = { ...AYARLAR };
@@ -13,8 +14,10 @@ if (params.has('mesaj')) ayar.mesajlar = [params.get('mesaj')];
 if (params.has('tohum')) ayar.tohum = Number(params.get('tohum')) || ayar.tohum;
 if (params.get('yazi') === '1') ayar.yazilar = true;
 if (params.get('giris') === '0') ayar.giris = false;
+if (params.has('ates')) ayar.atesYazisi = params.get('ates');
 
 const GIRIS_SONU = 5.6;
+const ATES_BASLANGIC = 6.0;
 const canvas = document.getElementById('sahne');
 const ctx = canvas.getContext('2d', { alpha: false });
 const FONT = 'Menlo, "SF Mono", Consolas, "DejaVu Sans Mono", "Liberation Mono", monospace';
@@ -22,6 +25,7 @@ const FONT = 'Menlo, "SF Mono", Consolas, "DejaVu Sans Mono", "Liberation Mono",
 let yer, sahne, c, hucreW, hucreH, fontPx;
 const sus = new Suslemeler(ayar);
 const mesaj = new Mesajlar(ayar, GIRIS_SONU);
+const ates = new AtesYazisi(ayar, ATES_BASLANGIC);
 const renkCss = new Map();
 const css = (r) => {
   let s = renkCss.get(r);
@@ -46,6 +50,7 @@ function boyutla() {
   sahne = sahneKur(ayar, 0.6 / yer.sx);
   c = new Cizici(yer);
   sus.boyutla(yer);
+  ates.boyutla(yer);
 }
 
 function ciz() {
@@ -113,9 +118,11 @@ function kare(simdi) {
   t += dt;
   if (!durdu && !surukle) aci += hiz * yon * dt;
   sus.guncelle(dt, t);
+  ates.guncelle(t);
   c.temizle();
   sus.ciz(c, t);
-  c.sahne(sahne, kamera(aci, egim, yer, ayar.kameraUzaklik), t);
+  c.sahne(sahne, ates.kadraj(kamera(aci, egim, yer, ayar.kameraUzaklik), t), t);
+  ates.ciz(c, t);
   if (ayar.yazilar) mesaj.ciz(c, t, yer);
   ciz();
   requestAnimationFrame(kare);

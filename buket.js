@@ -10,6 +10,7 @@ import { Cizici, yerlesim, kamera } from './src/cizici.js';
 import { Suslemeler, Mesajlar } from './src/suslemeler.js';
 import { TerminalCikti, renkModu } from './src/terminal.js';
 import { SOLUK } from './src/renkler.js';
+import { AtesYazisi } from './src/ates.js';
 
 // ---------- ayarlar: dosya < ortam degiskeni < komut satiri ----------
 
@@ -45,6 +46,7 @@ function ayarlariOku() {
 
 const ayar = ayarlariOku();
 const GIRIS_SONU = 5.6; // cicekler acildiktan sonra mesajlar baslar
+const ATES_BASLANGIC = 6.0; // ates yazisi cicekler acildiktan sonra
 
 // ---------- tek kare (test / ekran goruntusu icin) ----------
 
@@ -58,9 +60,13 @@ function tekKare() {
   const sus = new Suslemeler(ayar);
   sus.boyutla(yer);
   const mesaj = new Mesajlar(ayar, GIRIS_SONU);
+  const ates = new AtesYazisi(ayar, ATES_BASLANGIC);
+  ates.boyutla(yer);
+  ates.guncelle(t);
   c.temizle();
   sus.ciz(c, t);
-  c.sahne(sahne, kamera(aci, ayar.egim, yer, ayar.kameraUzaklik), t);
+  c.sahne(sahne, ates.kadraj(kamera(aci, ayar.egim, yer, ayar.kameraUzaklik), t), t);
+  ates.ciz(c, t);
   if (ayar.yazilar) mesaj.ciz(c, t, yer);
   process.stdout.write(TerminalCikti.duz(c, !arguman('renksiz'), renkModu()) + '\n');
 }
@@ -71,6 +77,7 @@ function canli() {
   const out = process.stdout;
   const cikti = new TerminalCikti(renkModu());
   const sus = new Suslemeler(ayar);
+  const ates = new AtesYazisi(ayar, ATES_BASLANGIC);
   let yer, sahne, c;
 
   const boyutla = () => {
@@ -79,6 +86,7 @@ function canli() {
     sahne = sahneKur(ayar, 0.6 / yer.sx);
     c = new Cizici(yer);
     sus.boyutla(yer);
+    ates.boyutla(yer);
     cikti.sifirla();
     out.write('\x1b[2J');
   };
@@ -137,9 +145,11 @@ function canli() {
     if (!durdu) aci += hiz * yon * dt;
 
     sus.guncelle(dt, t);
+    ates.guncelle(t);
     c.temizle();
     sus.ciz(c, t);
-    c.sahne(sahne, kamera(aci, egim, yer, ayar.kameraUzaklik), t);
+    c.sahne(sahne, ates.kadraj(kamera(aci, egim, yer, ayar.kameraUzaklik), t), t);
+    ates.ciz(c, t);
     if (ayar.yazilar) mesaj.ciz(c, t, yer);
     if (ayar.yazilar && yardim && t < 12 && yer.cols > YARDIM.length + 4) c.metin(yer.rows - 1, yer.cols - YARDIM.length - 1, YARDIM, SOLUK);
     if (durdu && ayar.yazilar) c.metin(0, 1, '[durdu]', SOLUK);

@@ -2,7 +2,12 @@
 
 Terminalde donen, 3B bir ASCII cicek buketi. Pembe sakayiklar, koyu bordo ve beyaz guller,
 goncalar, lilyumlar, dalya, karanfiller, ranunculuslar; okaliptus, cipsofila, pliseli kagit ve
-bordo saten fiyonk. Acilista kagit sarilir, cicekler tek tek acar.
+bordo saten fiyonk. Acilista kagit sarilir, cicekler tek tek acar; sonra kamera geri cekilir ve
+yere atesle bir yazi yazilir: kivilcim harfleri yazilis sirasiyla tutusturur, birkac saniye harli
+yanar, sonra alcak ve sakin bir alevle yanmaya devam eder.
+
+Atesle yazilan yazi `ayarlar.js` icindeki `atesYazisi` (bos birakirsan kapanir). Web'de
+`?ates=...` ile de verilebilir.
 
 Baslik/mesaj/imza yazilari varsayilan olarak kapali; `ayarlar.js` icinde `yazilar: true`
 ya da `node buket.js --yazili` ile acilir.
