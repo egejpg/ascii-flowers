@@ -3,7 +3,7 @@
 // hiç gitmez, sorun çıkarmaz). Kıvılcım yolu yazılış sırasıyla tutuşturur, ısı yukarı
 // doğru dağılarak alev dillerini oluşturur (klasik "doom ateşi").
 
-import { clamp, smooth, lerp } from './matematik.js';
+import { clamp, smooth, lerp, gurultu } from './matematik.js';
 import { paketle, karistir, KALP_RENKLERI } from './renkler.js';
 
 // ---------- font: x 0..w, y yukari; taban 0, kucuk harf boyu ~0.6, uzun harf 1 ----------
@@ -61,6 +61,9 @@ const ATES = [
 const atesRenk = (h) => ATES[clamp(Math.round(h * (ATES.length - 1)), 0, ATES.length - 1)];
 const ALEV_KAR = ['\'', '\'', '^', '^', '*', '*', '%', '%', '#'];
 const SICAK = paketle([255, 140, 50]);
+const BENZIN = paketle([58, 34, 16]);
+const DUMAN = paketle([92, 82, 82]);
+const ZEMIN = [paketle([46, 14, 2]), paketle([78, 26, 4]), paketle([118, 42, 8]), paketle([160, 62, 14])];
 
 // ---------- zaman cizelgesi (T0'a gore saniye) ----------
 
@@ -164,24 +167,48 @@ export class AtesYazisi {
     this.ornekler = ornekler.map(([x, y, s]) => [x, y, uzunluk ? s / uzunluk : 0]);
 
     // yakit hucreleri (cizgiler 2 sutun kalinliginda)
+    // Her ornek bir orta hucre (en sicak) ve yanlarinda kenar hucreleri isaretler.
     const N = cols * rows;
     this.sira = new Float32Array(N).fill(2);
+    this.govde = new Float32Array(N);
+    const kenarlar = iyi.E >= 6.5 ? [[0, 1], [-1, 0.55], [1, 0.8], [2, 0.5]] : iyi.E >= 4.5 ? [[0, 1], [1, 0.6]] : [[0, 1]];
     for (const [x, y, s] of this.ornekler) {
       const px = Math.round(x), py = Math.round(y);
-      for (const dx of iyi.E >= 6.5 ? [0, 1] : [0]) {
+      for (const [dx, g] of kenarlar) {
         const xx = px + dx;
         if (xx < 0 || xx >= cols || py < 0 || py >= rows) continue;
         const k = py * cols + xx;
         if (s < this.sira[k]) this.sira[k] = s;
+        if (g > this.govde[k]) this.govde[k] = g;
       }
     }
     this.yakit = [];
     for (let k = 0; k < N; k++) if (this.sira[k] < 2) this.yakit.push(k);
+    // yere vuran isik: harflerin cevresi (biraz daha cok alti)
+    this.zemin = new Float32Array(N);
+    this.zeminSira = new Float32Array(N).fill(2);
+    const RX = Math.max(3, iyi.E * 0.7), RY = Math.max(1.5, iyi.E * 0.25);
+    for (const k of this.yakit) {
+      const x0 = k % cols, y0 = (k / cols) | 0;
+      for (let dy = -Math.ceil(RY * 0.6); dy <= Math.ceil(RY * 1.4); dy++) {
+        for (let dx = -Math.ceil(RX); dx <= Math.ceil(RX); dx++) {
+          const xx = x0 + dx, yy = y0 + dy;
+          if (xx < 0 || xx >= cols || yy < 0 || yy >= rows) continue;
+          const k2 = yy * cols + xx;
+          if (this.sira[k2] < 2) continue;
+          const d = Math.hypot(dx / RX, dy / RY);
+          if (d >= 1) continue;
+          if (1 - d > this.zemin[k2]) this.zemin[k2] = 1 - d;
+          if (this.sira[k] < this.zeminSira[k2]) this.zeminSira[k2] = this.sira[k];
+        }
+      }
+    }
     this.isi = new Float32Array(N);
     this.isi2 = new Float32Array(N);
     this.yUst = Math.max(0, Math.floor(this.duzen.bantUst) - 14);
     this.simT = null;
     this.kivilcimlar = [];
+    this.dumanlar = [];
 
     // buketin hedef kadraji: yazinin ustundeki alana sigsin
     const bosluk = Math.max(6, this.duzen.bantUst - yer.ust + rows * 0.06);
@@ -197,6 +224,13 @@ export class AtesYazisi {
   harlilik(t) {
     const bitis = this.T0 + TUTUS + YOL_SURE + HARLI;
     return 1 - smooth(bitis, bitis + SAKINLES, t);
+  }
+
+  // Yazi tutusurken buket yavaslar, odak yazida kalsin; sonra sakin bir hizla doner
+  donmeCarpani(t) {
+    if (!this.acik) return 1;
+    const sakin = this.T0 + TUTUS + YOL_SURE + HARLI;
+    return lerp(lerp(1, 0.25, smooth(this.T0, this.T0 + KADRAJ, t)), 0.6, smooth(sakin, sakin + SAKINLES + 2, t));
   }
 
   // Kamerayi yazi icin geri ceker
@@ -239,9 +273,13 @@ export class AtesYazisi {
       if (p <= 0 || s > p) continue;
       const yas = t - (tYol + s * YOL_SURE);
       const parlama = yas < 0.3 ? (0.3 - yas) * 1.5 : 0;
-      yeni[k] = (lerp(0.55, 1.0, H) + (Math.random() - 0.3) * 0.25 + parlama);
-      // kivilcim sac
-      if (Math.random() < lerp(0.004, 0.02, H)) this.kivilcimEkle(k % cols, (k / cols) | 0);
+      const x = k % cols, y = (k / cols) | 0;
+      // alev dilleri: kaynak gucu yatayda yavasca dalgalanir
+      const dil = 0.55 + 0.9 * gurultu(x * 0.22, t * 1.6 + y * 0.05);
+      yeni[k] = this.govde[k] * (lerp(0.5, 1.05, H) * lerp(0.85, dil, 0.4 + 0.6 * H) + (Math.random() - 0.3) * 0.2) + parlama;
+      // kivilcim ve duman
+      if (Math.random() < lerp(0.004, 0.02, H)) this.kivilcimEkle(x, y);
+      if (Math.random() < lerp(0.0015, 0.006, H)) this.dumanEkle(x, y - (2 + Math.random() * lerp(2, 6, H)));
     }
     this.isi = yeni;
     this.isi2 = isi;
@@ -260,6 +298,18 @@ export class AtesYazisi {
       }
     }
     this.kivilcimlar = this.kivilcimlar.filter((s) => s.omur > 0 && s.y > 0);
+    for (const d of this.dumanlar) {
+      d.omur -= ADIM;
+      d.y += d.vy * ADIM;
+      d.x += (Math.sin(t * 1.3 + d.faz) * 0.6 + d.vx) * ADIM;
+    }
+    this.dumanlar = this.dumanlar.filter((d) => d.omur > 0 && d.y > 0);
+  }
+
+  dumanEkle(x, y) {
+    if (this.dumanlar.length > 80) return;
+    const omur = 1.5 + Math.random() * 1.5;
+    this.dumanlar.push({ x: x + (Math.random() - 0.5) * 2, y, vx: (Math.random() - 0.5) * 0.8, vy: -1.6 - Math.random() * 1.4, omur, omur0: omur, faz: Math.random() * 10 });
   }
 
   kivilcimEkle(x, y) {
@@ -303,21 +353,59 @@ export class AtesYazisi {
       }
     }
 
-    // alevler ve harfler
+    // duman (en arkada, sadece bos yerlere)
+    for (const d of this.dumanlar) {
+      const px = Math.round(d.x), py = Math.round(d.y);
+      if (px < 0 || px >= cols || py < 0 || py >= rows) continue;
+      const k = py * cols + px;
+      if (c.z[k] !== -Infinity || c.ch[k] !== ' ') continue;
+      const a = d.omur / d.omur0;
+      c.ch[k] = a > 0.6 ? '~' : a > 0.3 ? ':' : '.';
+      c.renk[k] = karistir(0x000000, DUMAN, Math.min(1, a * 1.4) * lerp(0.5, 1, H));
+    }
+
+    const tk = t - this.T0 - KIVILCIM;
+    const pir = (x, y) => gurultu(x * 0.35 + y * 0.2, t * 6 + y * 0.5);
+
+    // yere vuran isik
+    if (p > 0) {
+      for (let y = this.yUst; y < rows; y++) {
+        for (let x = 0, k = y * cols; x < cols; x++, k++) {
+          const z = this.zemin[k];
+          if (z <= 0 || this.zeminSira[k] > p || c.z[k] !== -Infinity) continue;
+          const v = z * (0.55 + 0.45 * pir(x * 0.5, y)) * lerp(0.7, 1, H);
+          if (v < 0.2) continue;
+          c.ch[k] = v > 0.6 ? ',' : '.';
+          c.renk[k] = ZEMIN[clamp((v * ZEMIN.length) | 0, 0, ZEMIN.length - 1)];
+        }
+      }
+    }
+
+    // alevler ve yanan harfler
     for (let y = this.yUst; y < rows; y++) {
       for (let x = 0, k = y * cols; x < cols; x++, k++) {
         const s = this.sira[k];
-        if (p > 0 && s <= p) {
-          const h = isi[k];
-          c.ch[k] = h > 0.95 ? '@' : '#';
-          // harfler sari-beyaz, alevlerden ayrissin; sakinken hafif titrer
-          c.renk[k] = atesRenk(0.78 + 0.12 * Math.min(1, h) + 0.06 * H);
-          continue;
+        if (s < 2) {
+          if (p > 0 && s <= p) {
+            // harfin ici yaniyor: orta beyaz-sari, kenar turuncu, surekli titrer
+            const yas = t - (this.T0 + TUTUS + s * YOL_SURE);
+            const g = this.govde[k] * (0.72 + 0.38 * pir(x, y)) * lerp(0.86, 1, H) + (yas < 0.3 ? 0.3 - yas : 0);
+            c.ch[k] = g > 0.92 ? '@' : g > 0.76 ? '#' : g > 0.6 ? '%' : '*';
+            c.renk[k] = atesRenk(0.42 + 0.58 * Math.min(1, g));
+            continue;
+          }
+          if (tk >= 0) {
+            // benzin izi: tutusmadan once koyu, islak bir iz
+            c.ch[k] = '.';
+            c.renk[k] = karistir(0x000000, BENZIN, clamp(tk / 0.6, 0, 1));
+            continue;
+          }
         }
         const h = isi[k];
         if (h < 0.16) continue;
         c.ch[k] = ALEV_KAR[clamp((h * ALEV_KAR.length) | 0, 0, ALEV_KAR.length - 1)];
-        c.renk[k] = atesRenk(Math.min(0.68, h * 0.75));
+        // alev govdesi turuncu, uclara dogru koyu kirmizi
+        c.renk[k] = atesRenk(Math.min(0.66, 0.08 + h * 0.62));
       }
     }
 
@@ -338,7 +426,6 @@ export class AtesYazisi {
     }
 
     // ilk kivilcim: yolun basinda yanip soner, sonra tutusma onunde ilerler
-    const tk = t - this.T0 - KIVILCIM;
     if (tk >= 0 && p < 1) {
       const i = Math.min(this.ornekler.length - 1, Math.floor(p * (this.ornekler.length - 1)));
       let j = i;

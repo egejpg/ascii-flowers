@@ -116,7 +116,7 @@ function kare(simdi) {
   const dt = Math.min(0.1, (simdi - onceki) / 1000);
   onceki = simdi;
   t += dt;
-  if (!durdu && !surukle) aci += hiz * yon * dt;
+  if (!durdu && !surukle) aci += hiz * yon * dt * ates.donmeCarpani(t);
   sus.guncelle(dt, t);
   ates.guncelle(t);
   c.temizle();

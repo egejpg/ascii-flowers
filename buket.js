@@ -142,7 +142,7 @@ function canli() {
     const dt = Math.min(0.1, (bas - son) / 1000);
     son = bas;
     t += dt;
-    if (!durdu) aci += hiz * yon * dt;
+    if (!durdu) aci += hiz * yon * dt * ates.donmeCarpani(t);
 
     sus.guncelle(dt, t);
     ates.guncelle(t);
