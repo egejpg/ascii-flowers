@@ -10,7 +10,7 @@ import { Cizici, yerlesim, kamera } from './src/cizici.js';
 import { Suslemeler, Mesajlar } from './src/suslemeler.js';
 import { TerminalCikti, renkModu } from './src/terminal.js';
 import { SOLUK } from './src/renkler.js';
-import { AtesYazisi } from './src/ates.js';
+// import { AtesYazisi } from './src/ates.js';
 
 // ---------- ayarlar: dosya < ortam degiskeni < komut satiri ----------
 
