@@ -14,7 +14,7 @@ export const AYARLAR = {
   // Cicekler acildiktan sonra yere atesle yazilan yazi (bos birakirsan kapanir).
   // Kendi fontumuzla cizildigi icin burada s, g, u gibi Turkce harfler sorun cikarmaz,
   // ama simdilik sadece su harfler var: a b e i l m n o r s ş u ? !
-  atesYazisi: 'benle buluşurmusun',
+  // atesYazisi: 'benle buluşurmusun',
   // En alttaki imza. null ise "sevgiyle, <kimden>" olur.
   imza: null,
 
