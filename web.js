@@ -53,7 +53,7 @@ function boyutla() {
   sahne = sahneKur(ayar, 0.6 / yer.sx);
   c = new Cizici(yer);
   sus.boyutla(yer);
-  ates.boyutla(yer);
+  // ates.boyutla(yer);
 }
 
 function ciz() {
@@ -119,13 +119,15 @@ function kare(simdi) {
   const dt = Math.min(0.1, (simdi - onceki) / 1000);
   onceki = simdi;
   t += dt;
-  if (!durdu && !surukle) aci += hiz * yon * dt * ates.donmeCarpani(t);
+  // if (!durdu && !surukle) aci += hiz * yon * dt * ates.donmeCarpani(t);
+  if (!durdu && !surukle) aci += hiz * yon * dt;
   sus.guncelle(dt, t);
-  ates.guncelle(t);
+  // ates.guncelle(t);
   c.temizle();
   sus.ciz(c, t);
-  c.sahne(sahne, ates.kadraj(kamera(aci, egim, yer, ayar.kameraUzaklik), t), t);
-  ates.ciz(c, t);
+  // c.sahne(sahne, ates.kadraj(kamera(aci, egim, yer, ayar.kameraUzaklik), t), t);
+  c.sahne(sahne, kamera(aci, egim, yer, ayar.kameraUzaklik), t);
+  // ates.ciz(c, t);
   if (ayar.yazilar) mesaj.ciz(c, t, yer);
   ciz();
   requestAnimationFrame(kare);
