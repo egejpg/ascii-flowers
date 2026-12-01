@@ -5,19 +5,19 @@ import { AYARLAR } from './ayarlar.js';
 import { sahneKur } from './src/sahne.js';
 import { Cizici, yerlesim, kamera } from './src/cizici.js';
 import { Suslemeler, Mesajlar } from './src/suslemeler.js';
-import { AtesYazisi } from './src/ates.js';
+// import { AtesYazisi } from './src/ates.js';
 
 const params = new URLSearchParams(location.search);
 const ayar = { ...AYARLAR };
 // Sayfa kendi ayarini verebilir: <html data-ates=""> ates yazisini kapatir (orn. /nil/)
 const sayfa = document.documentElement.dataset;
-if (sayfa.ates !== undefined) ayar.atesYazisi = sayfa.ates;
+// if (sayfa.ates !== undefined) ayar.atesYazisi = sayfa.ates;
 if (params.has('kime')) ayar.kime = params.get('kime');
 if (params.has('mesaj')) ayar.mesajlar = [params.get('mesaj')];
 if (params.has('tohum')) ayar.tohum = Number(params.get('tohum')) || ayar.tohum;
 if (params.get('yazi') === '1') ayar.yazilar = true;
 if (params.get('giris') === '0') ayar.giris = false;
-if (params.has('ates')) ayar.atesYazisi = params.get('ates');
+// if (params.has('ates')) ayar.atesYazisi = params.get('ates');
 
 const GIRIS_SONU = 5.6;
 const ATES_BASLANGIC = 6.0;
@@ -28,7 +28,7 @@ const FONT = 'Menlo, "SF Mono", Consolas, "DejaVu Sans Mono", "Liberation Mono",
 let yer, sahne, c, hucreW, hucreH, fontPx;
 const sus = new Suslemeler(ayar);
 const mesaj = new Mesajlar(ayar, GIRIS_SONU);
-const ates = new AtesYazisi(ayar, ATES_BASLANGIC);
+// const ates = new AtesYazisi(ayar, ATES_BASLANGIC);
 const renkCss = new Map();
 const css = (r) => {
   let s = renkCss.get(r);
